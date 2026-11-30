@@ -142,7 +142,7 @@ class PlayerController {
         return embed;
     }
 
-    // ── Telegram-style clean text-icon buttons ────────────────────────────────
+    // ── High-End Typography Text-Icon Buttons (Zero Emojis) ────────────────────
     createPlayerButtons(player) {
         const isPaused = player.paused;
         const loopMode = player.repeatMode || 'off';
@@ -151,11 +151,11 @@ class PlayerController {
             loopMode === 'track' ? '↻ Track' :
             loopMode === 'queue' ? '↻ Queue' : '↻ Loop';
 
-        // Row 1 — Primary transport controls (sleek text icons, no emojis)
+        // Row 1 — Primary transport controls (crisp text symbols)
         const row1 = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
                 .setCustomId('player:back')
-                .setLabel('« Back')
+                .setLabel('|◀ Back')
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:playpause')
@@ -163,7 +163,7 @@ class PlayerController {
                 .setStyle(isPaused ? ButtonStyle.Success : ButtonStyle.Primary),
             new ButtonBuilder()
                 .setCustomId('player:skip')
-                .setLabel('Next »')
+                .setLabel('Skip ▶|')
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:stop')
@@ -183,7 +183,7 @@ class PlayerController {
                 .setStyle(loopMode !== 'off' ? ButtonStyle.Success : ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:queue')
-                .setLabel('≡ Queue')
+                .setLabel('☰ Queue')
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:clear')
