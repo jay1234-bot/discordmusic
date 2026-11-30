@@ -153,9 +153,11 @@ class PlayerController {
             .setFooter({ text: footerText })
             .setTimestamp();
 
-        // Large thumbnail
+        // Large thumbnail — only set if it's a valid http/https URL
         const artwork = track.info?.artworkUrl;
-        if (artwork) embed.setThumbnail(artwork);
+        if (artwork && /^https?:\/\/.+/.test(artwork)) {
+            embed.setThumbnail(artwork);
+        }
 
         return embed;
     }
@@ -295,6 +297,10 @@ class PlayerController {
 
         const playerMessage = this.playerMessages.get(guildId);
         if (!playerMessage) return;
+
+        // messageId is null when play.js primed the channel but the first
+        // sendNewTrackPanel hasn't completed yet — nothing to edit, skip.
+        if (!playerMessage.messageId) return;
 
         const channel = this.client.channels.cache.get(playerMessage.channelId);
         if (!channel) return;
