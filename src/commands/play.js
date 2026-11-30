@@ -102,23 +102,16 @@ module.exports = {
 
             await interaction.editReply({ content: replyContent });
 
-            // The trackStart event handler sends a fresh player panel for every song.
-            // Here we only need to prime the channel reference (first play) or
-            // refresh the panel when a real message already exists (adding to queue).
+            // Send or update the player panel directly from the interaction channel.
+            // Using interaction.channel (not cache lookup) avoids permission issues.
             const existingPlayerMsg = client.playerController.playerMessages.get(guild.id);
             if (existingPlayerMsg?.messageId) {
-                // A real panel message exists — update its queue count etc.
+                // Panel already exists — refresh it (queue count etc.)
                 await client.playerController.updatePlayer(guild.id);
-            } else if (!existingPlayerMsg) {
-                // No entry at all — prime the channelId so trackStart can find the channel.
-                client.playerController.playerMessages.set(guild.id, {
-                    messageId: null,
-                    channelId: interaction.channel.id,
-                    color: null,
-                });
+            } else {
+                // First song in this session — send a fresh panel.
+                await client.playerController.sendPlayer(interaction.channel, player);
             }
-            // If entry exists but messageId is null: sendNewTrackPanel is already in
-            // flight from a concurrent trackStart — do nothing, it will overwrite.
             
         } catch (error) {
             if (error.code === 10062) {
