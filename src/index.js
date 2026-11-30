@@ -234,13 +234,20 @@ function registerLavalinkEvents(client) {
             client.autoplayEnabled.set(player.guildId, autoplayDefault);
         }
 
-        // Send a brand-new player panel for every track so each song gets its
-        // own message in the channel (visible for autoplay songs too).
-        client.playerController.sendNewTrackPanel(player.guildId).catch((err) => {
-            logger.debug('Failed to send new track panel:', err?.message || err);
-            // Fall back to editing the existing panel
+        const isAutoplayTrack = !!track.userData?.autoplay;
+
+        if (isAutoplayTrack) {
+            // Autoplay track — post a brand-new panel so the new song is visible.
+            // Falls back to updating the existing panel if permissions block a new send.
+            client.playerController.sendNewTrackPanel(player.guildId).catch((err) => {
+                logger.debug('Autoplay panel failed, falling back to update:', err?.message || err);
+                schedulePlayerUpdate(client, player.guildId, 0);
+            });
+        } else {
+            // Manual track — the /play command already sent or updated the panel.
+            // Just do a quick update to reflect accurate position/state.
             schedulePlayerUpdate(client, player.guildId, 0);
-        });
+        }
 
         client.activePlayers.set(player.guildId, {
             title: track.info?.title,
