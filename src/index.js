@@ -86,6 +86,13 @@ function createClient() {
         ],
     });
 
+    // Prevent Node.js from crashing on unhandled Client 'error' events.
+    // These are typically emitted by lavalink-client on network timeouts or
+    // dropped connections to public Lavalink nodes.
+    client.on('error', (error) => {
+        logger.error('Discord client error (non-fatal):', error?.message || error);
+    });
+
     client.languageManager = new LanguageManager();
     client.defaultLanguage = process.env.DEFAULT_LANGUAGE || 'en';
 
