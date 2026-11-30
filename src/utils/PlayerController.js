@@ -28,28 +28,28 @@ function nextAccentColor() {
     return color;
 }
 
-// ─── Progress bar ─────────────────────────────────────────────────────────────
-function buildProgressBar(position, duration, length = 15) {
-    if (!duration || duration <= 0) return '';
-    const ratio = Math.min(position / duration, 1);
-    const filled = Math.round(ratio * length);
-    const empty  = length - filled;
-    const bar    = '▰'.repeat(filled) + '▱'.repeat(empty);
-    return `\`${bar}\``;
+// ─── Universal clean progress bar (Spotify/Discord standard) ───────────────────
+function buildProgressBar(position, duration, length = 14) {
+    if (!duration || duration <= 0) return '`🔴 LIVE STREAM`';
+    const ratio = Math.max(0, Math.min(position / duration, 1));
+    const index = Math.round(ratio * length);
+    const before = '▬'.repeat(index);
+    const after = '▬'.repeat(length - index);
+    return `${before}🔘${after}`;
 }
 
 // ─── Motivational / vibe quotes (shown in footer) ─────────────────────────────
 const VIBES = [
-    '🎧 Lost in the music…',
-    '🌊 Riding the wave…',
-    '✨ Vibes are immaculate rn',
-    '🔥 This one slaps hard',
-    '💫 Music is the answer',
-    '🎶 Feel every beat',
-    '🌙 Late-night banger incoming',
-    '🚀 Taking off with this track',
-    '💎 Certified banger',
-    '🎵 Let the music speak',
+    'Lost in the music…',
+    'Riding the wave…',
+    'Vibes are immaculate',
+    'This one slaps hard',
+    'Music is the answer',
+    'Feel every beat',
+    'Late-night banger incoming',
+    'Taking off with this track',
+    'Certified banger',
+    'Let the music speak',
 ];
 
 function randomVibe() {
@@ -64,92 +64,60 @@ class PlayerController {
 
     // ── Build the main now-playing embed ──────────────────────────────────────
     createPlayerEmbed(player, track, accentColor) {
-        const lang   = this.client.defaultLanguage;
-        const t      = (key, ...args) => this.client.languageManager.get(lang, key, ...args);
+        const lang = this.client.defaultLanguage;
+        const t = (key, ...args) => this.client.languageManager.get(lang, key, ...args);
 
-        const rawTitle  = track.info?.title  || 'Unknown';
+        const rawTitle = track.info?.title || 'Unknown';
         const rawArtist = track.info?.author || 'Unknown';
-        const uri       = typeof track.info?.uri === 'string' && track.info.uri.length <= 2048
+        const uri = typeof track.info?.uri === 'string' && track.info.uri.length <= 2048
             ? track.info.uri : null;
 
-        const title  = truncateText(rawTitle,  EMBED_TITLE_LIMIT);
+        const title = truncateText(rawTitle, EMBED_TITLE_LIMIT);
         const artist = truncateText(rawArtist, EMBED_FIELD_VALUE_LIMIT);
         const linked = uri ? `[${title}](${uri})` : title;
 
         // ── Status pill ──────────────────────────────────────────────────────
-        const isAutoplay   = !!track.userData?.autoplay;
-        const isPaused     = player.paused;
-        const loopMode     = player.repeatMode || 'off';
-        const autoplayOn   = !!this.client.autoplayEnabled.get(player.guildId);
-        const queueCount   = player.queue.tracks.length;
+        const isAutoplay = !!track.userData?.autoplay;
+        const isPaused = player.paused;
+        const loopMode = player.repeatMode || 'off';
+        const autoplayOn = !!this.client.autoplayEnabled.get(player.guildId);
+        const queueCount = player.queue.tracks.length;
 
-        const statusIcon = isPaused ? '⏸' : '▶';
-
-        // ── Duration / progress ──────────────────────────────────────────────
-        const duration   = track.info?.duration || 0;
-        const position   = player.position       || 0;
+        // ── Clean Line-by-Line Music Card ─────────────────────────────────────
         const durationFmt = formatDuration(duration);
         const positionFmt = formatDuration(position);
         const progressBar = buildProgressBar(position, duration);
+        const queueCountText = queueCount > 0 ? `${queueCount} tracks` : 'Last song';
 
-        // ── Requester ────────────────────────────────────────────────────────
-        let requesterText;
-        if (isAutoplay) {
-            requesterText = t('AUTOPLAY_REQUESTER');
-        } else if (track.userData?.requester) {
-            requesterText = `<@${track.userData.requester.id}>`;
-        } else {
-            requesterText = '—';
-        }
+        // ── Loop / autoplay status text ───────────────────────────────────────
+        let modeText = 'Normal';
+        if (loopMode === 'track') modeText = 'Loop Track (↻)';
+        else if (loopMode === 'queue') modeText = 'Loop Queue (↻)';
+        else if (autoplayOn) modeText = 'Autoplay';
 
-        // ── Loop / autoplay badges ───────────────────────────────────────────
-        const badges = [];
-        if (loopMode === 'track') badges.push('🔂 Track Loop');
-        else if (loopMode === 'queue') badges.push('🔁 Queue Loop');
-        if (autoplayOn) badges.push('📻 Autoplay');
-        if (isPaused)   badges.push('⏸ Paused');
+        const playbackStatus = isPaused ? '❚❚ Paused' : '▶ Playing';
 
-        // ── Description block ────────────────────────────────────────────────
-        // Note: ### headings are NOT rendered in embed descriptions — use bold instead.
         const lines = [
-            `${statusIcon}  **${linked}**`,
-            `> ${artist}`,
+            `### ${linked}`,
+            `> *by* **${artist}**`,
             '',
-            progressBar
-                ? `${progressBar}  \`${positionFmt} / ${durationFmt}\``
-                : `\`${durationFmt}\``,
+            `\`${positionFmt}\`  ${progressBar}  \`${durationFmt}\``,
+            '',
+            `▸ **Artist:** ${artist}`,
+            `▸ **Duration:** ${durationFmt}`,
+            `▸ **In Queue:** ${queueCountText}`,
+            `▸ **Volume:** ${player.volume}%`,
+            `▸ **Requested by:** ${requesterText}`,
+            `▸ **Status:** ${playbackStatus}  ·  ${modeText}`,
         ];
-        if (badges.length) lines.push('', badges.join('  ·  '));
 
         const description = truncateText(lines.join('\n'), EMBED_DESCRIPTION_LIMIT);
-
-        // ── Fields ───────────────────────────────────────────────────────────
-        const fields = [
-            {
-                name: '🎵 In Queue',
-                value: queueCount > 0 ? `**${queueCount}** tracks` : 'Last track',
-                inline: true,
-            },
-            {
-                name: '🔊 Volume',
-                value: `**${player.volume}%**`,
-                inline: true,
-            },
-            {
-                name: t('PLAYER_REQUESTED_BY'),
-                value: requesterText,
-                inline: true,
-            },
-        ];
-
-        // ── Vibe quote in footer ──────────────────────────────────────────────
-        const footerText = truncateText(randomVibe(), EMBED_FOOTER_LIMIT);
+        const footerText = truncateText(`✦ ${randomVibe()} • Vol: ${player.volume}%`, EMBED_FOOTER_LIMIT);
 
         const embed = new EmbedBuilder()
             .setColor(accentColor || ACCENT_COLORS[0])
-            .setAuthor({ name: '♪  Now Playing' })
+            .setAuthor({ name: 'NOW PLAYING' })
             .setDescription(description)
-            .addFields(fields)
             .setFooter({ text: footerText })
             .setTimestamp();
 
@@ -162,62 +130,52 @@ class PlayerController {
         return embed;
     }
 
-    // ── Telegram-style compact button rows ───────────────────────────────────
+    // ── Telegram-style clean text-icon buttons ────────────────────────────────
     createPlayerButtons(player) {
-        const isPaused  = player.paused;
-        const loopMode  = player.repeatMode || 'off';
-        const autoOn    = !!this.client.autoplayEnabled.get(player.guildId);
+        const isPaused = player.paused;
+        const loopMode = player.repeatMode || 'off';
 
-        // Loop icon cycles: off → 🔂 → 🔁
-        const loopEmoji =
-            loopMode === 'track' ? '🔂' :
-            loopMode === 'queue' ? '🔁' : '🔁';
+        const loopLabel =
+            loopMode === 'track' ? '↻ Track' :
+            loopMode === 'queue' ? '↻ Queue' : '↻ Loop';
 
-        // Row 1 — primary transport controls (most important actions)
+        // Row 1 — Primary transport controls (sleek text icons, no emojis)
         const row1 = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
                 .setCustomId('player:back')
-                .setEmoji('⏮️')
-                .setLabel('Prev')
+                .setLabel('« Back')
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:playpause')
-                .setEmoji(isPaused ? '▶️' : '⏸️')
-                .setLabel(isPaused ? 'Resume' : 'Pause')
+                .setLabel(isPaused ? '▶ Resume' : '❚❚ Pause')
                 .setStyle(isPaused ? ButtonStyle.Success : ButtonStyle.Primary),
             new ButtonBuilder()
                 .setCustomId('player:skip')
-                .setEmoji('⏭️')
-                .setLabel('Skip')
+                .setLabel('Next »')
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:stop')
-                .setEmoji('⏹️')
-                .setLabel('Stop')
+                .setLabel('■ Stop')
                 .setStyle(ButtonStyle.Danger),
         );
 
-        // Row 2 — utility controls
+        // Row 2 — Utility controls
         const row2 = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
                 .setCustomId('player:shuffle')
-                .setEmoji('🔀')
-                .setLabel('Shuffle')
+                .setLabel('⇄ Shuffle')
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:loop')
-                .setEmoji(loopEmoji)
-                .setLabel(loopMode === 'track' ? 'Track' : loopMode === 'queue' ? 'Queue' : 'Loop')
+                .setLabel(loopLabel)
                 .setStyle(loopMode !== 'off' ? ButtonStyle.Success : ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:queue')
-                .setEmoji('📋')
-                .setLabel('Queue')
+                .setLabel('≡ Queue')
                 .setStyle(ButtonStyle.Secondary),
             new ButtonBuilder()
                 .setCustomId('player:clear')
-                .setEmoji('🗑️')
-                .setLabel('Clear')
+                .setLabel('✕ Clear')
                 .setStyle(ButtonStyle.Secondary),
         );
 
@@ -225,7 +183,7 @@ class PlayerController {
     }
 
     // ── Send a fresh player message for a new track ───────────────────────────
-    async sendPlayer(channel, player) {
+    async sendPlayer(target, player) {
         const track = player.queue.current;
         if (!track) return;
 
@@ -233,16 +191,30 @@ class PlayerController {
         const embed = this.createPlayerEmbed(player, track, color);
         const components = this.createPlayerButtons(player);
 
+        const channel = target.channel || target;
+        const channelId = channel?.id || target.channelId;
+
         try {
-            const message = await channel.send({ embeds: [embed], components });
-            this.playerMessages.set(player.guildId, {
-                messageId: message.id,
-                channelId: channel.id,
-                color,
-            });
+            let message;
+            // When an interaction is passed, followUp uses the webhook token
+            // which bypasses channel-level EMBED_LINKS permission restrictions.
+            if (typeof target.followUp === 'function') {
+                message = await target.followUp({ embeds: [embed], components });
+            } else if (typeof target.send === 'function') {
+                message = await target.send({ embeds: [embed], components });
+            } else if (typeof channel?.send === 'function') {
+                message = await channel.send({ embeds: [embed], components });
+            }
+
+            if (message) {
+                this.playerMessages.set(player.guildId, {
+                    messageId: message.id,
+                    channelId: channelId,
+                    color,
+                });
+            }
             return message;
         } catch (error) {
-            // Re-throw with a clean message so callers can log it properly.
             const reason = error?.rawError?.message || error?.message || String(error);
             const clean = new Error(`sendPlayer failed: ${reason}`);
             clean.rawError = error?.rawError;
@@ -261,7 +233,8 @@ class PlayerController {
             const channelId = existing?.channelId ?? player.textChannelId;
             if (!channelId) return;
 
-            const channel = this.client.channels.cache.get(channelId);
+            const channel = this.client.channels.cache.get(channelId)
+                || await this.client.channels.fetch(channelId).catch(() => null);
             if (!channel) return;
 
             const color = nextAccentColor();
@@ -275,8 +248,13 @@ class PlayerController {
                 color,
             });
         } catch (error) {
-            logger.error('Error sending new track panel:', error?.message || error);
-            if (error?.rawError) logger.error('Discord API error:', JSON.stringify(error.rawError));
+            if (error?.code === 50013 || error?.rawError?.code === 50013) {
+                logger.warn(`Missing 'Embed Links' or 'Send Messages' permission in channel for autoplay panel. Falling back to editing existing panel.`);
+                await this.updatePlayer(guildId).catch(() => {});
+            } else {
+                logger.error('Error sending new track panel:', error?.message || error);
+                if (error?.rawError) logger.error('Discord API error:', JSON.stringify(error.rawError));
+            }
         }
     }
 
