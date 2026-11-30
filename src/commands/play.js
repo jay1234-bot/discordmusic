@@ -102,15 +102,20 @@ module.exports = {
 
             await interaction.editReply({ content: replyContent });
 
-            // Send or update the player panel directly from the interaction channel.
-            // Using interaction.channel (not cache lookup) avoids permission issues.
-            const existingPlayerMsg = client.playerController.playerMessages.get(guild.id);
-            if (existingPlayerMsg?.messageId) {
-                // Panel already exists — refresh it (queue count etc.)
-                await client.playerController.updatePlayer(guild.id);
-            } else {
-                // First song in this session — send a fresh panel.
-                await client.playerController.sendPlayer(interaction.channel, player);
+            // Send or update the player panel in its own try/catch so panel
+            // errors never surface as a generic "play command error".
+            try {
+                const existingPlayerMsg = client.playerController.playerMessages.get(guild.id);
+                if (existingPlayerMsg?.messageId) {
+                    await client.playerController.updatePlayer(guild.id);
+                } else {
+                    await client.playerController.sendPlayer(interaction.channel, player);
+                }
+            } catch (panelError) {
+                logger.error('Player panel failed:', panelError?.message || panelError);
+                if (panelError?.rawError) {
+                    logger.error('Panel Discord error:', JSON.stringify(panelError.rawError));
+                }
             }
             
         } catch (error) {
@@ -118,7 +123,8 @@ module.exports = {
                 logger.warn('Interaction expired for /play command');
                 return;
             }
-            logger.error('Error in play command:', error);
+            logger.error('Error in play command:', error?.message || error);
+            if (error?.rawError) logger.error('Play command Discord error:', JSON.stringify(error.rawError));
             await handleLavalinkError(interaction, error, client);
         }
     },
