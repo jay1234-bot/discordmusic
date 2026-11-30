@@ -110,9 +110,10 @@ class PlayerController {
         if (isPaused)   badges.push('⏸ Paused');
 
         // ── Description block ────────────────────────────────────────────────
+        // Note: ### headings are NOT rendered in embed descriptions — use bold instead.
         const lines = [
-            `### ${statusIcon}  ${linked}`,
-            `> **${artist}**`,
+            `${statusIcon}  **${linked}**`,
+            `> ${artist}`,
             '',
             progressBar
                 ? `${progressBar}  \`${positionFmt} / ${durationFmt}\``
@@ -264,7 +265,8 @@ class PlayerController {
                 color,
             });
         } catch (error) {
-            logger.error('Error sending new track panel:', error);
+            logger.error('Error sending new track panel:', error?.message || error);
+            if (error?.rawError) logger.error('Discord API error:', JSON.stringify(error.rawError));
         }
     }
 
@@ -305,7 +307,8 @@ class PlayerController {
 
             await message.edit({ embeds: [embed], components });
         } catch (error) {
-            logger.error('Error updating player:', error);
+            logger.error('Error updating player:', error?.message || error);
+            if (error?.rawError) logger.error('Discord API error:', JSON.stringify(error.rawError));
             this.playerMessages.delete(guildId);
         }
     }
