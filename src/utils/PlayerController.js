@@ -146,10 +146,7 @@ class PlayerController {
 
         const embed = new EmbedBuilder()
             .setColor(accentColor || ACCENT_COLORS[0])
-            .setAuthor({
-                name: '♪  Now Playing',
-                iconURL: 'https://cdn.discordapp.com/emojis/1049316490816286750.gif',
-            })
+            .setAuthor({ name: '♪  Now Playing' })
             .setDescription(description)
             .addFields(fields)
             .setFooter({ text: footerText })
