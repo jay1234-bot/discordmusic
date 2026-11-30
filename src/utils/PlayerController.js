@@ -84,10 +84,22 @@ class PlayerController {
         const queueCount = player.queue.tracks.length;
 
         // ── Clean Line-by-Line Music Card ─────────────────────────────────────
+        const duration = track.info?.duration || 0;
+        const position = player.position || 0;
         const durationFmt = formatDuration(duration);
         const positionFmt = formatDuration(position);
         const progressBar = buildProgressBar(position, duration);
         const queueCountText = queueCount > 0 ? `${queueCount} tracks` : 'Last song';
+
+        // ── Requester ────────────────────────────────────────────────────────
+        let requesterText;
+        if (isAutoplay) {
+            requesterText = t('AUTOPLAY_REQUESTER');
+        } else if (track.userData?.requester) {
+            requesterText = `<@${track.userData.requester.id}>`;
+        } else {
+            requesterText = '—';
+        }
 
         // ── Loop / autoplay status text ───────────────────────────────────────
         let modeText = 'Normal';
