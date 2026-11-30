@@ -2,6 +2,7 @@ const logger = require('./logger');
 
 const queueEndTimeouts = new Map();
 const pendingPlayerUpdates = new Map();
+const progressIntervals = new Map();
 
 function clearMappedTimeout(map, guildId) {
     const timeout = map.get(guildId);
@@ -38,9 +39,42 @@ function clearAllPlayerUpdates() {
     pendingPlayerUpdates.clear();
 }
 
+function stopPlayerProgressInterval(guildId) {
+    const interval = progressIntervals.get(guildId);
+    if (interval) {
+        clearInterval(interval);
+        progressIntervals.delete(guildId);
+    }
+}
+
+function clearAllProgressIntervals() {
+    for (const interval of progressIntervals.values()) {
+        clearInterval(interval);
+    }
+    progressIntervals.clear();
+}
+
+function startPlayerProgressInterval(client, guildId, intervalMs = 5000) {
+    stopPlayerProgressInterval(guildId);
+
+    const interval = setInterval(() => {
+        const player = client.lavalink?.getPlayer(guildId);
+        if (!player || !player.playing || player.paused || !player.queue.current) {
+            return;
+        }
+
+        client.playerController.updatePlayer(guildId).catch((error) => {
+            logger.debug('Progress update failed:', error?.message || error);
+        });
+    }, intervalMs);
+
+    progressIntervals.set(guildId, interval);
+}
+
 function clearGuildLifecycleTimers(guildId) {
     clearQueueEndTimeout(guildId);
     clearPlayerUpdate(guildId);
+    stopPlayerProgressInterval(guildId);
 }
 
 function schedulePlayerUpdate(client, guildId, delay = 500) {
@@ -67,4 +101,7 @@ module.exports = {
     clearAllPlayerUpdates,
     clearGuildLifecycleTimers,
     schedulePlayerUpdate,
+    startPlayerProgressInterval,
+    stopPlayerProgressInterval,
+    clearAllProgressIntervals,
 };
