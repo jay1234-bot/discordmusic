@@ -15,6 +15,9 @@ const {
     clearAllPlayerUpdates,
     clearGuildLifecycleTimers,
     schedulePlayerUpdate,
+    startPlayerProgressInterval,
+    stopPlayerProgressInterval,
+    clearAllProgressIntervals,
 } = require('./utils/playerLifecycle');
 const {
     recordFailure,
@@ -262,11 +265,15 @@ function registerLavalinkEvents(client) {
         });
         client.updatePresence();
 
+        // Start live seekbar progress updates (ticks every 5s while playing)
+        startPlayerProgressInterval(client, player.guildId);
+
         logger.track(`Now playing: ${track.info?.title} — ${track.info?.author}`);
     });
 
     client.lavalink.on("trackEnd", (player, track, reason) => {
         logger.debug(`Track ended: ${track.info?.title} (reason: ${reason?.reason || reason})`);
+        stopPlayerProgressInterval(player.guildId);
         if (reason === "replaced" || reason === "stopped") return;
 
         setTimeout(() => {
@@ -340,6 +347,7 @@ function setupShutdown(client) {
         client.lavalinkConnectionManager.destroy();
         clearAllQueueEndTimeouts();
         clearAllPlayerUpdates();
+        clearAllProgressIntervals();
 
         if (client.healthcheckHeartbeat) {
             clearInterval(client.healthcheckHeartbeat);
