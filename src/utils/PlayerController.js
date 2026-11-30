@@ -233,13 +233,21 @@ class PlayerController {
         const embed = this.createPlayerEmbed(player, track, color);
         const components = this.createPlayerButtons(player);
 
-        const message = await channel.send({ embeds: [embed], components });
-        this.playerMessages.set(player.guildId, {
-            messageId: message.id,
-            channelId: channel.id,
-            color,
-        });
-        return message;
+        try {
+            const message = await channel.send({ embeds: [embed], components });
+            this.playerMessages.set(player.guildId, {
+                messageId: message.id,
+                channelId: channel.id,
+                color,
+            });
+            return message;
+        } catch (error) {
+            // Re-throw with a clean message so callers can log it properly.
+            const reason = error?.rawError?.message || error?.message || String(error);
+            const clean = new Error(`sendPlayer failed: ${reason}`);
+            clean.rawError = error?.rawError;
+            throw clean;
+        }
     }
 
     // ── Send a fresh player message for autoplay / new-song events ───────────
